@@ -1,0 +1,18 @@
+{
+  "name": "sqli-mvc-backend",
+  "version": "2.0.0",
+  "description": "MVC Express + PostgreSQL User Management API with All SQLi Types for Practice",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node scripts/initDb.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.12.0"
+  }
+}
