@@ -15,6 +15,7 @@ export default function HomePage({ user, onUserUpdate }) {
   const [logs, setLogs] = useState([]);
   const [auditSql, setAuditSql] = useState('');
   const [auditError, setAuditError] = useState('');
+  const [auditDbError, setAuditDbError] = useState('');
 
   async function searchMembers(term = '') {
     setDirError('');
@@ -24,6 +25,7 @@ export default function HomePage({ user, onUserUpdate }) {
       setMembers(data.members);
       setDirSql(data.executedQuery || '');
     } catch (err) {
+      setDirSql('');
       setDirError(err.message);
       if (err.dbError) setDirDbError(err.dbError);
     }
@@ -46,12 +48,15 @@ export default function HomePage({ user, onUserUpdate }) {
 
   async function loadAuditLogs() {
     setAuditError('');
+    setAuditDbError('');
     try {
       const data = await apiRequest('/users/me/audit-logs');
       setLogs(data.logs);
       setAuditSql(data.executedQuery || '');
     } catch (err) {
-      setAuditError(err.dbError || err.message);
+      setAuditSql('');
+      setAuditError(err.message);
+      if (err.dbError) setAuditDbError(err.dbError);
     }
   }
 
@@ -104,7 +109,17 @@ export default function HomePage({ user, onUserUpdate }) {
             <code>{dirSql}</code>
           </div>
         )}
-        {dirError && <div className="alert error">{dirError}</div>}
+        {dirError && (
+          <div
+            className="alert error"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}
+          >
+            <span>{dirError}</span>
+            <button type="button" className="btn-sm" onClick={() => searchMembers(query)}>
+              Retry
+            </button>
+          </div>
+        )}
         {dirDbError && (
           <div className="sql-debug error-box">
             <span className="sql-label">PostgreSQL Error</span>
@@ -171,10 +186,11 @@ export default function HomePage({ user, onUserUpdate }) {
             <code>{auditSql}</code>
           </div>
         )}
-        {auditError && (
+        {auditError && <div className="alert error" style={{ marginBottom: 12 }}>{auditError}</div>}
+        {auditDbError && (
           <div className="sql-debug error-box">
             <span className="sql-label">PostgreSQL Error</span>
-            <code>{auditError}</code>
+            <code>{auditDbError}</code>
           </div>
         )}
 

@@ -1,6 +1,4 @@
-const API_BASE =
-  import.meta.env.VITE_API_URL ||
-  `${window.location.protocol}//${window.location.hostname}:5000/api`;
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 export async function apiRequest(path, options = {}) {
   const token = localStorage.getItem('token');
@@ -11,18 +9,43 @@ export async function apiRequest(path, options = {}) {
   };
 
   const start = performance.now();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      `Cannot reach backend API (${API_BASE}). Make sure the backend server is running on port 5000.`
+    );
+  }
   const elapsedMs = Math.round(performance.now() - start);
 
-  const data = await res.json();
+  const rawText = await res.text();
+  let data = null;
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
+  }
+
   if (!res.ok) {
-    const error = new Error(data.error || 'Request failed');
-    error.dbError = data.dbError || null;
+    const fallbackMsg =
+      res.status >= 500 && !data
+        ? 'Backend API is unreachable or returned an invalid response. Make sure the backend server is running on port 5000.'
+        : `Request failed (HTTP ${res.status})`;
+    const error = new Error(data?.error || fallbackMsg);
+    error.dbError = data?.dbError || null;
     error.elapsedMs = elapsedMs;
     throw error;
   }
+
+  if (!data) {
+    throw new Error('Server returned an empty or non-JSON response.');
+  }
+
   return { ...data, _elapsedMs: elapsedMs };
 }
